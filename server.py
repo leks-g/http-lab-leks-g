@@ -3,15 +3,40 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+import os  # для многопоточки
+import threading
+
+
+read_lock = threading.Lock()
+data_cache = {"key": None, "records": None}  # чтобы один раз данные читать а не много
+
+
+def read_data(path):
+    statistics = path.stat()  # передаём метаданные файла
+    key = (statistics.st_mtime_ns, statistics.st_size)  # берем время последнего изменения и размер
+
+    with read_lock:  # идём в лок
+        if data_cache["key"] == key:  # возвращаем список с кжшами
+            return data_cache["records"]
+
+    with path.open(encoding="utf-8") as source:  # читаем вне лока чтобы не блокировать другие потоки + так быстрее
+        records = [json.loads(line) for line in source]
+
+    with read_lock:  # резы пишем под локом потому что потоки могут одновременно читать дикт
+        data_cache["key"] = key
+        data_cache["records"] = records
+    return records
 
 
 def search(path, query):
-    with path.open(encoding="utf-8") as source:
-        records = [json.loads(line) for line in source]
+    records = read_data(path)  # каждый раз файл ЗАНОВО открывали, загружали, ДОЛГОО
+    lower_query = query.lower()  # для каждого запроса query постоянно в нижний переводили заново, ДОЛГОО
     matches = []
+
     for record in records:
-        if query.lower() in record["title"].lower():
+        if lower_query in record["title"].lower():  # чуть быстрее тк заранее нижний query
             matches.append(record)
+
     matches.sort(key=lambda record: (-record["score"], record["id"]))
     return {"total": len(matches), "items": matches[:10]}
 
@@ -55,7 +80,7 @@ def main():
     args = parser.parse_args()
     if not args.data.is_file():
         parser.error(f"catalog does not exist: {args.data}")
-    with HTTPServer((args.host, args.port), Handler) as server:
+    with HTTPServer((args.host, args.port), Handler) as server:  # один поток всего
         server.data_path = args.data
         print(f"listening on http://{args.host}:{server.server_port}", flush=True)
         try:
