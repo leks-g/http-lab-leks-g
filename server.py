@@ -1,6 +1,6 @@
 import argparse
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 import os  # для многопоточки
@@ -80,7 +80,7 @@ def main():
     args = parser.parse_args()
     if not args.data.is_file():
         parser.error(f"catalog does not exist: {args.data}")
-    with HTTPServer((args.host, args.port), Handler) as server:  # один поток всего
+    with ThreadingHTTPServer((args.host, args.port), Handler) as server:  # один поток всего был
         server.data_path = args.data
         print(f"listening on http://{args.host}:{server.server_port}", flush=True)
         try:
