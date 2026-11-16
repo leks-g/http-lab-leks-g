@@ -1,0 +1,29 @@
+{
+  "url": "http://127.0.0.1:8080/search?q=item",
+  "requests": 200,
+  "concurrency": 8,
+  "timeout_seconds": 10,
+  "warmup": 5,
+  "seconds": 19.836,
+  "succeeded": 196,
+  "failed": 4,
+  "successful_rps": 9.881,
+  "completed_rps": 10.082,
+  "latency_ms": {
+    "mean": 768.419,
+    "p50": 597.458,
+    "p95": 627.707,
+    "p99": 7778.396,
+    "max": 7781.538
+  },
+  "successful_latency_ms": {
+    "mean": 625.329,
+    "p50": 597.037,
+    "p95": 626.346,
+    "p99": 4152.693,
+    "max": 4273.545
+  },
+  "errors": {
+    "TimeoutError": 4
+  }
+}
